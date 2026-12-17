@@ -1,114 +1,165 @@
-# NetCircle Architecture
+# Architecture
 
-NetCircle is a clearing network for cross-border SME trade payables. SMEs
-register invoices they owe each other, both sides approve each invoice, a
-deterministic engine computes every participant's net position for a settlement
-cycle, and only the residual moves as USDC on Stellar.
+## Overview
 
-## System overview
+NetCircle has three implemented layers and one integration boundary:
+
+1. a deterministic TypeScript netting engine;
+2. a Soroban invoice registry and residual escrow contract;
+3. a zero-dependency web dashboard and local server;
+4. a server-side Fystack adapter whose operational API calls remain disabled
+   until sandbox verification.
 
 ```text
-┌─────────────────────────────┐
-│ Web application             │  Invoice registry, cycle consent,
-│ apps/web                    │  net positions, escrow, audit trail
-└──────────────┬──────────────┘
-               │
-┌──────────────▼──────────────┐
-│ Netting engine              │  Deterministic TypeScript, BigInt minor
-│ packages/netting-engine     │  units, exclusion rules, zero-sum check
-└──────────────┬──────────────┘
-               │ cycle result
-┌──────────────▼──────────────┐      ┌──────────────────────────────┐
-│ Soroban contract            │◄────►│ Fystack adapter              │
-│ contracts/netcircle         │      │ Treasury, policy, and batch  │
-│ Registry + residual escrow  │      │ residual payout interface    │
-└─────────────────────────────┘      └──────────────────────────────┘
+Participants / operator
+          │
+          ▼
+┌──────────────────────┐      ┌────────────────────────┐
+│ Web application      │─────►│ Netting engine         │
+│ registry, consent,   │      │ eligibility, positions,│
+│ escrow, audit trail  │      │ canonical payload      │
+└──────────┬───────────┘      └───────────┬────────────┘
+           │                              │ proposed result
+           ▼                              ▼
+┌──────────────────────────────────────────────────────┐
+│ Soroban contract                                     │
+│ dual approval · dispute · reservation · consent      │
+│ position recomputation · escrow · settle · refund    │
+└──────────────────────────┬───────────────────────────┘
+                           │ residual USDC
+                           ▼
+                    Stellar settlement
+
+Server-side Fystack adapter ──► business treasury / policy / batch payout
+                                (operational calls pending verification)
 ```
 
-## Netting engine
+## Component responsibilities
 
-The engine is pure and deterministic: the same eligible invoices always produce
-the same net positions and canonical cycle payload.
+### Netting engine
 
-- Amounts are USDC minor units represented as `bigint`:
-  **1 USDC = 10,000,000 minor units**.
-- An invoice is eligible only when it is active, approved by both payer and
-  payee, denominated in the cycle currency, and assigned to the cycle's due
-  bucket.
-- Ineligible invoices are excluded with an explicit reason, such as disputed,
-  not dual-approved, wrong currency, or wrong due bucket.
-- Net positions must sum to exactly zero. A non-zero-sum result is rejected.
-- The demo includes a six-SME circular network ($400k gross obligations, $60k
-  residual) and an eight-SME branching network ($460k gross obligations, $110k
-  residual).
+Path: `packages/netting-engine/`
 
-## Soroban contract
+The engine is pure TypeScript with no network or storage dependency. It:
 
-One contract combines the invoice registry and residual escrow. It supports:
+- validates invoice IDs, parties, and positive amounts;
+- separates eligible and excluded invoices;
+- computes payable, receivable, and net position per participant;
+- verifies the zero-sum invariant;
+- derives residual deposits and payouts;
+- calculates gross-flow reduction in basis points;
+- emits a canonical payload for hashing and audit.
 
-- invoice proposal with payer, payee, amount, due bucket, and document hash;
-- separate payer and payee approval before an invoice becomes active;
-- dispute and dispute resolution;
-- settlement-cycle creation from eligible invoices;
-- explicit consent from every participant before invoices are locked;
-- on-chain recomputation and verification of net positions at commit;
-- exact residual deposits from net debtors;
-- atomic distribution to net receivers once escrow is fully funded;
-- cancellation after the deposit deadline, full refunds, and invoice
-  reactivation;
-- participant exposure caps.
+See [netting-engine.md](netting-engine.md).
 
-### Contract invariants
+### Soroban contract
 
-1. An invoice becomes active only after both payer and payee approve it.
-2. Disputed, unapproved, wrong-currency, and wrong-bucket invoices cannot enter
-   a cycle.
-3. Net positions in a committed cycle sum to zero.
-4. No participant's invoices are locked before that participant consents to the
-   cycle.
-5. Escrow cannot settle until every net debtor has deposited in full.
-6. Net debtors deposit exactly their residual amount.
-7. Settlement is atomic: all net receivers are paid, or none are.
-8. A cancelled cycle refunds every deposit in full and reactivates its
-   invoices.
-9. A settled invoice cannot be reused in another cycle.
+Path: `contracts/netcircle/`
 
-## Web application
+One contract combines registry and escrow for the MVP. It is the authority for:
 
-The dashboard demonstrates the complete cycle:
+- invoice approval and dispute state;
+- cycle reservation and participant consent;
+- recomputation of net positions;
+- exact residual deposits;
+- escrow balance and atomic settlement;
+- cancellation, refunds, and invoice reactivation;
+- exposure caps and deadlines.
 
-- gross obligations and net positions;
-- invoice approval and dispute states;
-- excluded invoices and their reasons;
-- participant consent;
-- residual deposits and atomic settlement;
-- debtor non-deposit, cancellation, and refunds;
-- an audit trail for invoices and cycles.
+See [smart-contract.md](smart-contract.md).
 
-## Fystack adapter
+### Web application
 
-The server-side adapter defines the business-treasury boundary for NetCircle:
-participant treasury accounts, policy-controlled approvals, and batch residual
-payouts. Credentials remain server-side, and payout requests require
-idempotency keys.
+Path: `apps/web/`
 
-## Trust and privacy model
+The dashboard demonstrates the full product flow with local state and two
+fixtures. The Node server serves static assets and exposes
+`GET /api/fystack/status`. It does not yet submit Soroban transactions.
 
-Invoice documents remain off-chain; the registry stores only their hashes.
-Dual approval proves that payer and payee agree on the same invoice record. It
-does not by itself prove delivery, service completion, or that an invoice has
-not been financed elsewhere.
+See [web-application.md](web-application.md).
 
-The operator proposes cycle selections and commits engine results, while
-participants retain three protections: they can recompute the deterministic
-result, withhold consent before invoices lock, and recover deposits in full if
-a cycle does not fund. The contract verifies positions and controls escrow
-release.
+### Fystack adapter
 
-## Scope
+Path: `apps/web/server/fystack-adapter.mjs`
 
-The MVP supports single-currency USDC settlement cycles. Multi-currency
-netting, FX conversion, ERP integration, confidential positions, credit, and
-local-currency cash-out are outside the current scope. Production deployment
-also requires a master netting agreement and jurisdiction-specific legal
-review.
+The adapter isolates credentials and provider operations from browser code. It
+currently validates configuration and payout input, reports honest status, and
+refuses operational calls until the real sandbox surface is verified.
+
+See [fystack-integration.md](fystack-integration.md).
+
+## End-to-end flow
+
+1. A debtor or creditor proposes an invoice with a document hash.
+2. Both parties approve. Either may dispute before lock.
+3. The operator selects eligible invoices in one due bucket.
+4. The contract reserves selected invoices and records the selection hash.
+5. The engine computes positions and exclusions.
+6. Every participant reviews the cycle and consents.
+7. The operator commits positions and the result hash.
+8. The contract recomputes positions from reserved invoices. A mismatch fails.
+9. Invoices lock and the deposit deadline begins.
+10. Net debtors deposit exact residual USDC into escrow.
+11. When funding is complete, settlement pays all net creditors atomically.
+12. If funding is incomplete, cancellation refunds deposits and reactivates
+    invoices.
+
+## Data and trust boundaries
+
+- Invoice documents: off-chain with participants or their document systems.
+- Document hashes: registered on-chain for integrity attestation.
+- Invoice metadata and positions: visible to cycle participants and, when the
+  contract is deployed, on-chain.
+- Engine result: recomputable by anyone with the eligible invoice set.
+- Contract: authority for state transitions and escrow.
+- Fystack credentials: server environment only.
+- Browser: never receives provider secrets.
+
+## Money representation
+
+All layers use USDC minor units:
+
+```text
+1 USDC = 10,000,000 minor units
+```
+
+- TypeScript engine: `bigint`
+- Soroban contract: `i128`
+- Fystack payout boundary: decimal strings with at most seven decimal places
+- UI: formatting only; never authoritative arithmetic
+
+## Deployment shape
+
+Current MVP:
+
+- local static dashboard and Node server;
+- local deterministic engine;
+- Soroban contract compiled and unit-tested;
+- testnet deployment pending;
+- Fystack sandbox verification pending.
+
+Target hackathon deployment:
+
+- dashboard connected to the deployed testnet contract or accompanied by
+  recorded testnet transaction evidence;
+- contract ID and transaction hashes recorded in the handoff and README;
+- verified Fystack sandbox treasury/policy/batch-payout evidence;
+- reproducible local run instructions.
+
+Production would additionally require identity/KYB, participant agreements,
+persistent off-chain indexing, monitoring, key management, role separation,
+privacy design, and jurisdiction-specific legal review.
+
+## Architectural decisions
+
+- One registry-plus-escrow contract for MVP simplicity.
+- Off-chain calculation with on-chain recomputation, rather than trusting a
+  submitted result.
+- No mandatory database in the MVP.
+- All-or-nothing settlement rather than partial settlement.
+- Hash-only invoice documents.
+- Single-currency USDC cycles before FX or multi-currency netting.
+- Provider integration isolated behind a server-side adapter.
+
+Rationale and trade-offs are recorded in
+[decisions-and-risks.md](decisions-and-risks.md).

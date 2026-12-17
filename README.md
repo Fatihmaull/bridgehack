@@ -98,7 +98,7 @@ cd contracts/netcircle && cargo test
 apps/web/                  Interactive demo and Fystack adapter
 contracts/netcircle/       Soroban invoice registry and residual escrow
 packages/netting-engine/   Deterministic netting engine and scenarios
-docs/architecture.md       System design and contract invariants
+docs/                      Complete design and implementation documentation
 ```
 
 ## Scope
