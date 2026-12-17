@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetCircle — Multilateral Netting for SME Trade Payables</title>
+  <meta name="description" content="NetCircle nets cross-border SME trade payables multilaterally and settles only the residual in USDC on Stellar." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">NC</div>
+      <div>
+        <h1>NetCircle</h1>
+        <p>Multilateral netting for cross-border SME trade payables · residual-only USDC settlement on Stellar</p>
+      </div>
+    </div>
+    <div class="fystack-pill" id="fystack-pill" role="status">Fystack: checking…</div>
+  </header>
+
+  <main>
+    <section class="card" id="overview">
+      <div class="card-head">
+        <div>
+          <h2>Cycle overview</h2>
+          <p class="muted">
+            Instead of every SME paying every invoice in full, NetCircle offsets
+            obligations across the whole circle. Only each participant's net
+            residual moves, as USDC on Stellar. The figures below describe
+            <strong>gross payment flow</strong> before netting versus residual
+            settlement flow after netting.
+          </p>
+        </div>
+        <div class="preset-switch" role="group" aria-label="Load a demo fixture">
+          <button type="button" id="preset-perfect" class="btn btn-primary">Perfect cycle · 6 SMEs</button>
+          <button type="button" id="preset-messy" class="btn">Messy cycle · 8 SMEs</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="overview-stats"></div>
+      <p class="muted small" id="overview-note"></p>
+    </section>
+
+    <section class="card" id="registry">
+      <div class="card-head">
+        <div>
+          <h2>Invoice registry — dual approval</h2>
+          <p class="muted">
+            An invoice enters the netting set only when <strong>both</strong> the debtor
+            and the creditor have approved it and neither side has raised a dispute.
+            Toggle approvals or disputes to see the cycle recompute. Changing the
+            registry resets participant consent.
+          </p>
+        </div>
+        <span class="badge" id="registry-badge"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Debtor (pays)</th>
+              <th>Creditor (receives)</th>
+              <th class="num">Amount (USDC)</th>
+              <th>Debtor approval</th>
+              <th>Creditor approval</th>
+              <th>Dispute</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="invoice-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="builder">
+      <div class="card-head">
+        <div>
+          <h2>Cycle builder — net positions</h2>
+          <p class="muted">
+            Net position = gross receivable − gross payable across eligible invoices.
+            Net debtors deposit their residual into escrow; net creditors receive
+            their residual at settlement. USDC on Stellar carries
+            <strong>7 decimal places</strong> (smallest unit 0.0000001 USDC), so
+            residual amounts are shown to 7 decimals where they move.
+          </p>
+        </div>
+        <span class="badge" id="cycle-state-badge"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Participant</th>
+              <th class="num">Gross payable</th>
+              <th class="num">Gross receivable</th>
+              <th class="num">Net position</th>
+              <th>Role</th>
+              <th class="num">Residual action (USDC, 7 dp)</th>
+            </tr>
+          </thead>
+          <tbody id="position-rows"></tbody>
+        </table>
+      </div>
+
+      <h3>Participant consent — required before lock</h3>
+      <p class="muted">
+        Every participant in the eligible set must consent to netting these
+        obligations into a single residual before the cycle can lock. Locking
+        freezes the invoice set and the residual amounts.
+      </p>
+      <div id="consent-list" class="consent-list"></div>
+      <div class="actions">
+        <button type="button" id="lock-btn" class="btn btn-primary">Lock cycle</button>
+        <button type="button" id="reset-btn" class="btn">Reset cycle</button>
+        <span class="muted small" id="lock-hint"></span>
+      </div>
+    </section>
+
+    <section class="card" id="escrow">
+      <div class="card-head">
+        <div>
+          <h2>Escrow — deposit &amp; settle</h2>
+          <p class="muted">
+            Simulated escrow for this demo. In production the residual deposits and
+            payouts are intended to run through a Soroban escrow contract with
+            Fystack treasury operations once that integration is verified.
+            Creditors are paid only after <strong>every</strong> net debtor has deposited.
+          </p>
+        </div>
+        <span class="badge" id="escrow-badge"></span>
+      </div>
+      <div id="escrow-body"></div>
+      <div class="actions">
+        <button type="button" id="settle-btn" class="btn btn-primary">Settle — pay net creditors</button>
+        <button type="button" id="deadline-btn" class="btn btn-danger">Advance past deposit deadline</button>
+        <button type="button" id="cancel-btn" class="btn btn-danger">Cancel cycle &amp; refund deposits</button>
+      </div>
+
+      <div class="scenario-box">
+        <h3>Failure scenario: a debtor never deposits</h3>
+        <p class="muted">
+          If a net debtor misses the deposit deadline, the cycle must not settle
+          partially. It cancels and every deposit already made is refunded in full;
+          no creditor receives a partial payout from an incomplete escrow.
+        </p>
+        <button type="button" id="scenario-btn" class="btn">Simulate missed deposit (messy cycle)</button>
+      </div>
+    </section>
+
+    <section class="card" id="fystack">
+      <div class="card-head">
+        <div>
+          <h2>Fystack treasury status</h2>
+          <p class="muted">
+            Live status from <code>GET /api/fystack/status</code>. The adapter reports
+            configuration honestly and refuses operational calls until the real
+            Fystack sandbox endpoints are verified — no endpoint is guessed.
+          </p>
+        </div>
+      </div>
+      <div id="fystack-body" class="muted">Loading…</div>
+    </section>
+
+    <section class="card" id="audit">
+      <h2>Audit trail</h2>
+      <p class="muted">Every registry change, consent, lock, deposit, settlement, and refund in this session, in order.</p>
+      <ol id="audit-list" class="audit-list"></ol>
+    </section>
+
+    <section class="card" id="prior-art">
+      <h2>Prior art &amp; honest positioning</h2>
+      <p>
+        Multilateral netting itself is <strong>not new</strong>. Projects such as
+        <strong>Cycles</strong> and <strong>Paygrid</strong> have already built multilateral
+        netting / clearing mechanisms. NetCircle does not claim the mechanism as novel.
+      </p>
+      <p>
+        The focus here is a specific segment and settlement path: cross-border SME
+        trade payables, a dual-approved invoice registry, participant consent before
+        lock, and residual-only USDC settlement on Stellar with an escrow that either
+        settles completely or refunds completely.
+      </p>
+      <h3>Legal disclaimer</h3>
+      <p class="muted">
+        This is a hackathon demo with fictional participants and simulated escrow. It is
+        not a payment service, not legal advice, and not an offer to move funds.
+        Real-world netting depends on enforceable netting agreements in each
+        participant's jurisdiction, invoice validity and delivery of goods or services
+        off-chain, KYC/AML and sanctions screening, money-transmission or e-money
+        licensing where applicable, tax treatment, and consumer/SME protection rules.
+        Dual approval inside this demo does not prove an underlying invoice is genuine.
+      </p>
+    </section>
+  </main>
+
+  <footer class="muted small">
+    NetCircle demo · Gross payment flow figures describe obligation volume offset by
+    netting, not a promise about any participant's finances · USDC amounts use 7 decimal places on Stellar.
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

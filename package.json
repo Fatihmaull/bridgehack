@@ -1,0 +1,1 @@
+{"name":"netcircle","private":true,"scripts":{"start":"npm --prefix apps/web start","test":"npm --prefix packages/netting-engine test && npm --prefix apps/web test"},"type":"module","version":"0.1.0"}
