@@ -2,14 +2,21 @@
 
 ## Current state
 
-As of 17 December 2026:
+As of 18 December 2026:
 
 - dashboard and engine run locally;
 - Soroban contract compiles and passes unit tests;
-- release WASM builds;
-- contract is not yet recorded as deployed to Stellar testnet;
+- contract deployed to Stellar testnet: main instance
+  `CCONWIPM2UERBU53TLPFRX4IBYY634AZUN6VKLHZJTUFBOIPY6HGU6OQ` initialized with Circle
+  testnet USDC SAC, exposure cap 100,000 USDC, 24-hour deposit window;
+- smoke instance `CAJ3WOGLM6P3RKCP45E43Z4YMVCWU2M373HFMXSXHYBKX7PXK7EYQY5J` exercised
+  end to end with a mintable `NCTEST` token, including settlement and
+  cancel/refund after the deposit deadline;
 - Fystack operational integration is not yet verified;
 - dashboard is not yet wired to live contract transactions.
+
+Build the WASM for `wasm32v1-none`; a `wasm32-unknown-unknown` build was
+rejected by testnet simulation (`WasmVm InvalidAction`) on 18 December 2026.
 
 Update this section and `project-status-and-handoff.md` when evidence changes.
 
@@ -36,7 +43,7 @@ real secrets.
 
 ### Prerequisites
 
-- Rust toolchain with `wasm32-unknown-unknown` target;
+- Rust toolchain with `wasm32v1-none` target;
 - Stellar CLI compatible with the contract SDK;
 - funded testnet admin account;
 - testnet USDC SAC contract ID;
@@ -48,7 +55,7 @@ real secrets.
 ```bash
 cargo test --manifest-path contracts/netcircle/Cargo.toml
 cargo build --manifest-path contracts/netcircle/Cargo.toml \
-  --target wasm32-unknown-unknown --release
+  --target wasm32v1-none --release
 ```
 
 Record the WASM path, size, and hash.

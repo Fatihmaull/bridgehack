@@ -69,7 +69,6 @@ capture other participants' escrowed funds.
 - “Trustless invoice verification.”
 - “Automatic legal set-off.”
 - “Live Fystack integration” before sandbox evidence.
-- “Deployed on testnet” before contract ID and transactions exist.
 
 ## Submission checklist
 
@@ -90,9 +89,9 @@ capture other participants' escrowed funds.
 - [ ] Web tests and syntax check pass.
 - [ ] Contract tests pass.
 - [ ] Release WASM builds.
-- [ ] Testnet contract ID recorded.
-- [ ] Happy-path transaction hashes recorded.
-- [ ] Cancel/refund transaction evidence recorded.
+- [x] Testnet contract ID recorded.
+- [x] Happy-path transaction hashes recorded.
+- [x] Cancel/refund transaction evidence recorded.
 - [ ] Fystack sandbox evidence recorded, if claimed.
 
 ### Repository

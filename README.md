@@ -73,8 +73,24 @@ Amounts use USDC minor units throughout: **1 USDC = 10,000,000 minor units**
 - Server-side Fystack adapter interface for treasury, policy, and batch payout
   workflows.
 
-The contract compiles and passes its unit tests. Testnet deployment and Fystack
-sandbox verification are the current integration steps.
+The contract is deployed on **Stellar testnet** and initialized with Circle's
+testnet USDC Stellar Asset Contract (exposure cap 100,000 USDC, 24-hour
+deposit window):
+
+- Main contract: [`CCONWIPM2UERBU53TLPFRX4IBYY634AZUN6VKLHZJTUFBOIPY6HGU6OQ`](https://stellar.expert/explorer/testnet/contract/CCONWIPM2UERBU53TLPFRX4IBYY634AZUN6VKLHZJTUFBOIPY6HGU6OQ)
+- Deploy transaction: [`e5141207…`](https://stellar.expert/explorer/testnet/tx/e5141207468985b67aed03e8776a6aee31119d866fb0d097cbac2bba15947005)
+- Initialize transaction: [`cfd30eef…`](https://stellar.expert/explorer/testnet/tx/cfd30eef1000f431ac9a068ce95e3a69b714b5fa12701d77324eeea382ae7f94)
+
+A second instance of the same WASM was smoke-tested end to end on testnet with
+a mintable test token (Circle testnet USDC requires a captcha faucet): dual
+approval, a disputed invoice excluded from the cycle, participant consent,
+on-chain position recomputation, exact residual deposit, atomic settlement, and
+an incomplete cycle cancelled after its deadline with a full refund. Smoke
+contract: [`CAJ3WOGLM6P3RKCP45E43Z4YMVCWU2M373HFMXSXHYBKX7PXK7EYQY5J`](https://stellar.expert/explorer/testnet/contract/CAJ3WOGLM6P3RKCP45E43Z4YMVCWU2M373HFMXSXHYBKX7PXK7EYQY5J); settlement
+[`f3cbb1c3…`](https://stellar.expert/explorer/testnet/tx/f3cbb1c355ca20632605c18c9751eea3bd9a16b35200b5e10ba1d262dbd0b38c),
+cancel/refund
+[`d9dc8180…`](https://stellar.expert/explorer/testnet/tx/d9dc818033e71f1c63b141e181075546aa4b63c286b15fd2ed1257c3fced412e).
+Fystack sandbox verification is the remaining integration step.
 
 ## Run the demo
 
