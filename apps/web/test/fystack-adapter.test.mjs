@@ -12,6 +12,7 @@ const CONFIGURED_ENV = {
   FYSTACK_API_KEY: "test-key-value",
   FYSTACK_API_SECRET: "test-secret-value",
   FYSTACK_ENVIRONMENT: "sandbox",
+  FYSTACK_WORKSPACE_ID: "test-workspace-id",
 };
 
 test("not configured: status is honest and names missing variables", () => {
@@ -24,6 +25,7 @@ test("not configured: status is honest and names missing variables", () => {
     "FYSTACK_API_KEY",
     "FYSTACK_API_SECRET",
     "FYSTACK_ENVIRONMENT",
+    "FYSTACK_WORKSPACE_ID",
   ]);
   assert.equal(status.capabilities.treasury, "unavailable");
   assert.equal(status.capabilities.batchPayout, "unavailable");
@@ -103,6 +105,7 @@ test("blank values count as missing", () => {
   assert.deepEqual(adapter.getStatus().missing, [
     "FYSTACK_API_KEY",
     "FYSTACK_API_SECRET",
+    "FYSTACK_WORKSPACE_ID",
   ]);
 });
 

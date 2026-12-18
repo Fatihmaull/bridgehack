@@ -37,6 +37,7 @@ Required environment variables:
 FYSTACK_API_KEY
 FYSTACK_API_SECRET
 FYSTACK_ENVIRONMENT=sandbox
+FYSTACK_WORKSPACE_ID
 ```
 
 Optional:
