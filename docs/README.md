@@ -26,6 +26,8 @@ Start with the root [`AGENTS.md`](../AGENTS.md), then read
 | [Decisions and risks](decisions-and-risks.md) | Decision log, prior art, and open risks |
 | [Project status and handoff](project-status-and-handoff.md) | Current state, blockers, and prioritized next work |
 | [Agent workflow](agent-workflow.md) | How future agents should plan, edit, verify, and report |
+| [Handoff brief 19 Dec](handoff-brief-19dec.md) | Start here to finish the Build Your Bridge submission: context, P0 tasks, DoD, checklist |
+| [Submission copy 19 Dec](submission-copy-19dec.md) | Paste-ready submission copy without placeholders |
 
 ## Documentation principles
 
