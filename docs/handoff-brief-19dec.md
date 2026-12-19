@@ -12,6 +12,8 @@ Target internal semula: submit 19 Des malam.
 > `scripts/fystack-stellar-smoke.mjs` (smoke Fystack, jalankan lokal dengan
 > env Maul), dan draft video demo di link pada Section 2. Kerjakan P0
 > Section 3 sampai DoD Section 4 terpenuhi; jangan buka topik lain.
+> Prompt siap tempel untuk menyerahkan pekerjaan ini ada di
+> `docs/master-prompt-gpt.md`.
 
 Pemilik project: **Maul**. Instruksi Maul terakhir: fokus hanya menyelesaikan
 Build Your Bridge, jangan bahas topik lain. Stellar Passport sudah

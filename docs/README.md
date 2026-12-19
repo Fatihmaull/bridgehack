@@ -28,6 +28,7 @@ Start with the root [`AGENTS.md`](../AGENTS.md), then read
 | [Agent workflow](agent-workflow.md) | How future agents should plan, edit, verify, and report |
 | [Handoff brief 19 Dec](handoff-brief-19dec.md) | Start here to finish the Build Your Bridge submission: context, P0 tasks, DoD, checklist |
 | [Submission copy 19 Dec](submission-copy-19dec.md) | Paste-ready submission copy without placeholders |
+| [Master prompt](master-prompt-gpt.md) | Copy-paste prompt that hands this submission to another agent end to end |
 
 ## Documentation principles
 
